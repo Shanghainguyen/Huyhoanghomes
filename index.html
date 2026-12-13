@@ -150,6 +150,8 @@ function lsSet(o){try{localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 
 function route(){
   clearInterval(S.timer);
+  /* Link thi lại dành cho quản lý: mở ...#lamlai sẽ xoá kết quả đã lưu rồi cho làm từ đầu */
+  if(location.hash==="#lamlai"){try{localStorage.removeItem(LS_KEY)}catch(e){}S.startAt=0;S.done=false;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
   var saved = lsGet();
   if(saved && saved.result){ S.info=saved.result.info; return viewResult(saved.result,false); }
   if(S.startAt && !S.done){ return viewQuiz(true); }
