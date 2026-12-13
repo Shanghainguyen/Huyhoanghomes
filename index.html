@@ -133,7 +133,7 @@ var QUESTIONS = [{"id": 1, "q": "Tên pháp lý của dự án là gì?", "optio
 var LOGO_HHH = "logo-hhh.png";
 var LOGO_MLM = "https://mlandmark.vn/wp-content/uploads/2025/05/Logo-MLandmark-Danang-02-1536x367.png";
 
-var TOTAL = QUESTIONS.length, LIMIT_MS = 5 * 60 * 1000, DE_SO = "01";
+var TOTAL = QUESTIONS.length, LIMIT_MS = 5 * 60 * 1000, DE_SO = "01", MAX_LUOT = 3;
 var LS_KEY = "mlm_de01_ketqua_v1";
 var app = document.getElementById("app");
 var S = {info:null, startAt:0, endAt:0, answers:[], done:false, timer:null};
@@ -154,6 +154,7 @@ function route(){
   if(location.hash==="#lamlai"){try{localStorage.removeItem(LS_KEY)}catch(e){}S.startAt=0;S.done=false;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
   var saved = lsGet();
   if(saved && saved.result){ S.info=saved.result.info; return viewResult(saved.result,false); }
+  if(saved && saved.info && !saved.result){ S.info=saved.info; }
   if(S.startAt && !S.done){ return viewQuiz(true); }
   viewStart();
 }
@@ -174,7 +175,7 @@ function viewStart(){
   f.innerHTML='<label class="field"><span>Họ và tên *</span><input id="hoTen" autocomplete="name" maxlength="80" placeholder="Nguyễn Văn A"></label>'+
     '<label class="field"><span>Phòng / Đội (tuỳ chọn)</span><input id="doi" maxlength="60" placeholder="Ví dụ: Đội 3"></label>'+
     '<div class="err" id="err" hidden>Vui lòng nhập họ và tên.</div>'+
-    '<ul class="rules" style="list-style:disc"><li>Mỗi câu đúng được 5 điểm, tổng 100 điểm.</li><li>Chọn đáp án xong là khoá, không đổi được.</li><li>Hết 5 phút bài tự dừng; câu chưa trả lời tính là sai.</li></ul>'+
+    '<ul class="rules" style="list-style:disc"><li>Mỗi câu đúng được 5 điểm, tổng 100 điểm.</li><li>Chọn đáp án xong là khoá, không đổi được.</li><li>Hết 5 phút bài tự dừng; câu chưa trả lời tính là sai.</li><li>Được làm tối đa '+MAX_LUOT+' lượt để ôn lại dự án.</li></ul>'+
     '<button class="btn block" type="submit">Bắt đầu làm bài</button>'+
     '<p class="note" style="margin-top:12px">Nếu mở từ Zalo mà không bấm được, chọn Mở bằng trình duyệt (Chrome/Safari).</p>';
   f.addEventListener("submit",function(e){
@@ -187,6 +188,7 @@ function viewStart(){
     viewQuiz(false);
   });
   s.appendChild(f);app.appendChild(s);
+  if(S.info){try{$("#hoTen").value=S.info.hoTen||"";$("#doi").value=S.info.doi||""}catch(e){}}
 }
 
 /* ---- Làm bài ---- */
@@ -288,7 +290,7 @@ function finish(timeout){
   var result={info:S.info,diem:correct*5,soCauDung:correct,thoiGianGiay:secs,
     batDau:new Date(S.startAt).toISOString(),nopBai:new Date(now).toISOString(),
     traLoi:S.answers.slice(),hetGio:!!timeout};
-  lsSet({result:result}); /* cờ chặn làm lại (chặn nhẹ) */
+  var prev=lsGet()||{}; result.luot=(prev.luot||0)+1; lsSet({result:result,luot:result.luot}); /* đếm lượt làm, tối đa MAX_LUOT */
   setTimeout(function(){viewResult(result,true)},timeout?1800:0);
 }
 
@@ -328,6 +330,15 @@ function viewResult(r,fresh){
   var ul2=el("ul","wrong");QUESTIONS.forEach(function(q,i){ul2.appendChild(review(i,r))});
   det.appendChild(ul2);s.appendChild(det);
   s.appendChild(sendBlock(r));
+  var luot=r.luot||1, rb=el("div","actions");
+  if(luot<MAX_LUOT){
+    var again=el("button","btn block","Làm lại (đã làm "+luot+"/"+MAX_LUOT+" lượt)");again.type="button";
+    again.onclick=function(){ lsSet({luot:luot,info:r.info}); S.startAt=0;S.done=false;S.answers=[]; viewStart(); };
+    rb.appendChild(again);
+  } else {
+    rb.appendChild(el("p","warnnote","Đã dùng hết "+MAX_LUOT+" lượt làm bài. Cần làm thêm, liên hệ quản lý."));
+  }
+  s.appendChild(rb);
   app.appendChild(s);window.scrollTo(0,0);
 }
 /* Mã kiểm tra: FNV-1a 32-bit trên byte UTF-8 của "HHH-MLM-2026|"+<phần trước MA>, in hex 8 ký tự.
@@ -348,7 +359,7 @@ function buildTxt(r){
     "Họ tên: "+r.info.hoTen,"Đội: "+(r.info.doi||"-"),
     "Điểm: "+r.diem+"/100","Số câu đúng: "+r.soCauDung+"/"+TOTAL,
     "Thời gian: "+mmss(r.thoiGianGiay),"Nộp lúc: "+dateVN(r.nopBai),
-    "Xếp loại: "+grade(r.diem).t,"",codeLine(r)];
+    "Xếp loại: "+grade(r.diem).t,"Lượt làm: "+(r.luot||1)+"/"+MAX_LUOT,"",codeLine(r)];
   return L.join("\n");
 }
 function sendBlock(r){
