@@ -1,0 +1,387 @@
+<title>Kiểm tra M Landmark</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Layout: một cột 640px, thẻ câu hỏi xếp dọc; thanh giờ dính đầu trang. Màu chủ đạo vàng đồng lấy từ logo M Landmark. */
+:root{
+  --bg:#ffffff; --surface:#faf8f3; --fg:#111111; --muted:#5f5a50; --line:#e4dfd3;
+  --accent:#7A5C1E; --accent-fg:#ffffff; --accent-soft:#f4ecd9;
+  --ok:#166534; --ok-bg:#e3f4e8; --ok-line:#2f9e57;
+  --bad:#b42318; --bad-bg:#fde8e6; --bad-line:#d92d20;
+  --warn:#b42318; --plate:#ffffff; --shadow:0 1px 2px rgba(60,45,10,.08);
+  --font-body:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-display:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14120e; --surface:#1d1a14; --fg:#f3efe6; --muted:#b0a898; --line:#3a352a;
+  --accent:#d9b35c; --accent-fg:#14120e; --accent-soft:#2b2414;
+  --ok:#7ee2a0; --ok-bg:#12301e; --ok-line:#3fbf74;
+  --bad:#ff9b92; --bad-bg:#3a1714; --bad-line:#f0594c;
+  --warn:#ff9b92; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14120e; --surface:#1d1a14; --fg:#f3efe6; --muted:#b0a898; --line:#3a352a;
+  --accent:#d9b35c; --accent-fg:#14120e; --accent-soft:#2b2414;
+  --ok:#7ee2a0; --ok-bg:#12301e; --ok-line:#3fbf74;
+  --bad:#ff9b92; --bad-bg:#3a1714; --bad-line:#f0594c;
+  --warn:#ff9b92; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55;padding-inline:16px;padding-block:0 40px}
+.wrap{max-width:640px;margin-inline:auto;min-width:0}
+h1,h2{font-family:var(--font-display);font-weight:700;text-wrap:balance;line-height:1.25;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:8px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-weight:600;cursor:pointer;transition:opacity .15s,background .15s}
+.btn:hover{opacity:.9}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.block{width:100%}
+.btn.soft{background:transparent;color:var(--muted);border-color:var(--line)}
+.note{font-size:14px;color:var(--muted)}
+.warnnote{font-size:14px;color:var(--bad);margin:12px 0 0}
+
+/* Màn bắt đầu */
+.logos{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:24px 8px}
+.logos .plate{background:var(--plate);border-radius:8px;padding:6px 10px;display:flex;align-items:center}
+.logos img{display:block;height:44px;width:auto;max-width:100%}
+.logos .plate.m img{height:40px}.txtlogo{font-weight:800;color:#c1272d;letter-spacing:.04em;font-size:14px;text-transform:uppercase;line-height:1.2;max-width:150px}
+.start h1{font-size:27px;margin-top:20px}
+.sub{color:var(--muted);margin:8px 0 24px;font-variant-numeric:tabular-nums}
+.field{display:block;margin-bottom:16px}
+.field span{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.field input{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.field input:focus{border-color:var(--accent)}
+.rules{margin:20px 0 24px;padding:16px 16px 16px 36px;background:var(--surface);border-radius:10px;border:1px solid var(--line);display:grid;gap:6px;font-size:15px}
+.err{color:var(--bad);font-size:14px;margin:-8px 0 12px}
+
+/* Thanh giờ */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-16px;padding:10px 16px}
+.bar .in{max-width:640px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.clock{font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+.clock.low{color:var(--warn);animation:pulse 1s ease-in-out infinite}
+.prog{font-size:14px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.track{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+@keyframes pulse{50%{opacity:.55}}
+
+/* Thẻ câu hỏi */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 16px;margin-top:16px;box-shadow:var(--shadow);min-width:0}
+.card .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.card .q{font-weight:600;margin:4px 0 14px;font-size:17px;overflow-wrap:anywhere}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;min-height:52px;padding:12px 14px;font-size:15.5px;line-height:1.45;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s;overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted);margin-top:-1px}
+.opt .t{flex:1;min-width:0}
+.opt .m{flex:none;font-weight:700;width:18px;text-align:center}
+.opt:disabled{cursor:default;color:var(--fg);opacity:1}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+.opt.ok .k{border-color:var(--ok-line);color:var(--ok)}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
+.opt.bad .k{border-color:var(--bad-line);color:var(--bad)}
+.opt.dim{opacity:.6}
+.exp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s}
+.exp.open{grid-template-rows:1fr}
+.exp>div{overflow:hidden;min-height:0}
+.exp p{margin:12px 0 0;font-size:14.5px;color:var(--muted);padding-top:10px;border-top:1px dashed var(--line)}
+.exp b{color:var(--fg)}
+.submitrow{margin-top:24px;display:grid;gap:8px}
+
+/* Hộp xác nhận */
+.modal[hidden]{display:none}.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:50}
+.modal .box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:360px;width:100%}
+.modal p{margin:0 0 16px;font-weight:600}
+.modal .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Kết quả */
+.res{padding-top:24px}
+.score{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+.score b{font-family:var(--font-display);font-size:64px;line-height:1;color:var(--accent)}
+.score span{font-size:20px;color:var(--muted)}
+.grade{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;font-weight:700;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.grade.g-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.grade.g-bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.stats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;min-width:0}
+.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stats small{color:var(--muted);font-size:13px}
+.wrong{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.wrong li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.wrong .n{font-weight:700;min-width:60px}
+.wrong .c{color:var(--ok);font-weight:600}
+.wrong .x{color:var(--bad);font-weight:600}
+.actions{margin-top:24px;display:grid;gap:10px}
+textarea.fallback{width:100%;height:180px;margin-top:10px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.hint{margin:12px 0 0;color:var(--muted)}
+
+/* Quản lý */
+.mgr h1{font-size:24px;padding-top:24px}
+.tw{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--surface);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.send{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.send h2{font-size:18px;text-transform:uppercase;letter-spacing:.04em}.send textarea{margin-top:4px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.wrong li.rv{display:block}.rv .rq{font-weight:700;margin-bottom:6px}.rv .n{margin-right:2px}.rv.good .n{color:var(--ok)}.rv .x{color:var(--bad);font-weight:600}.rv .c{color:var(--ok);font-weight:600}.rv .ex{font-size:13.5px;color:var(--muted);margin-top:6px}details.all{margin-top:16px}details.all summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:44px;display:flex;align-items:center}
+</style>
+
+<div class="wrap" id="app"></div>
+<div id="modal" class="modal" hidden></div>
+
+<script>
+"use strict";
+var QUESTIONS = [{"id": 1, "q": "Tên pháp lý của dự án là gì?", "options": ["Khu căn hộ thương mại Courtyard by Marriott Danang", "Tổ hợp Khách sạn 5 sao và nhà ở thương mại Marriott", "Tổ hợp Khách sạn, Căn hộ Dịch vụ Marriott và nhà ở để bán", "Tổ hợp Khách sạn, Căn hộ Dịch vụ và Văn phòng cho thuê"], "answer": "C", "explain": "Tên pháp lý: Tổ hợp Khách sạn, Căn hộ Dịch vụ Marriott và nhà ở để bán."}, {"id": 2, "q": "Tên thương mại của dự án là gì?", "options": ["M Landmark Residences Danang", "Marriott Landmark Danang", "Courtyard Han River Residences", "Foodinco Landmark Tower"], "answer": "A", "explain": "Tên thương mại: M LANDMARK RESIDENCE(S) DA NANG (M Landmark Residences Danang)."}, {"id": 3, "q": "Chủ đầu tư dự án là đơn vị nào?", "options": ["Công ty CP Huy Hoàng Homes", "Tập đoàn Alphanam", "Marriott International", "Công ty CP Địa ốc Foodinco"], "answer": "D", "explain": "Chủ đầu tư là Công ty CP Địa ốc Foodinco (Foodinco Land). Marriott International là đối tác phát triển, không phải chủ đầu tư."}, {"id": 4, "q": "Địa chỉ sảnh căn hộ và sảnh khách sạn Courtyard lần lượt là:", "options": ["58 Bạch Đằng; 47 Trần Phú", "47 Trần Phú; 58 Bạch Đằng", "47 Bạch Đằng; 58 Trần Phú", "108 Nguyễn Trãi; 58 Bạch Đằng"], "answer": "B", "explain": "Sảnh căn hộ: 47 Trần Phú; sảnh khách sạn Courtyard by Marriott: 58 Bạch Đằng (cùng phường Hải Châu, Đà Nẵng). 108 Nguyễn Trãi là văn phòng giao dịch Hà Nội."}, {"id": 5, "q": "Website chính thức của dự án là:", "options": ["mlandmark.vn", "mlandmark.com.vn", "mlandmarkdanang.vn", "foodincoland.vn"], "answer": "A", "explain": "Website dự án: https://www.mlandmark.vn."}, {"id": 6, "q": "Tòa nhà M Landmark có bao nhiêu tầng nổi và tầng hầm?", "options": ["40 tầng nổi, 3 tầng hầm", "45 tầng nổi, 3 tầng hầm", "45 tầng nổi, 5 tầng hầm", "50 tầng nổi, 5 tầng hầm"], "answer": "C", "explain": "Tòa nhà gồm 45 tầng nổi và 5 tầng hầm (B1-B5)."}, {"id": 7, "q": "Khối căn hộ cao cấp M Landmark Residences nằm ở các tầng nào?", "options": ["Tầng 8 – 20", "Tầng 21 – 27", "Tầng 29 – 43", "Tầng 30 – 43 (14 tầng)"], "answer": "D", "explain": "Căn hộ cao cấp ở tầng 30 – 43 (14 tầng). Tầng 29 là tầng tiện ích; tầng 21-27 là căn hộ dịch vụ; tầng 8-20 là khách sạn."}, {"id": 8, "q": "Mỗi tầng điển hình của khối căn hộ cao cấp có bao nhiêu căn?", "options": ["14 căn", "16 căn", "18 căn", "20 căn"], "answer": "B", "explain": "Mỗi tầng điển hình có 16 căn (6 Studio, 1 căn 1PN, 5 căn 2PN, 4 căn 2PN góc)."}, {"id": 9, "q": "Đơn vị tư vấn kiến trúc đến từ Singapore của dự án là:", "options": ["Công ty Xây dựng Thái Minh", "Công ty Cơ điện Telin", "Altara", "DP Architects & DP Design"], "answer": "D", "explain": "Tư vấn kiến trúc: DP Architects & DP Design (Singapore), cùng S-Design và 79Pro Vietnam. Thái Minh và Telin là đơn vị thi công; Altara là đơn vị quản lý vận hành căn hộ."}, {"id": 10, "q": "Đơn vị thi công dự án theo Q&A là:", "options": ["Công ty Xây dựng Thái Minh và Công ty Cơ điện Telin", "DP Architects", "Altara", "S-Design và 79Pro Vietnam"], "answer": "A", "explain": "Thi công: Công ty Xây dựng Thái Minh và Công ty Cơ điện Telin. S-Design, 79Pro và DP là các đơn vị tư vấn kiến trúc/thiết kế."}, {"id": 11, "q": "Khách sạn trong tòa nhà: thương hiệu, số phòng và vị trí tầng?", "options": ["Courtyard by Marriott, 200 phòng, tầng 8 – 20", "Courtyard by Marriott, 300 phòng, tầng 21 – 27", "Courtyard by Marriott Danang Han River, 300 phòng, tầng 8 – 20", "Courtyard by Marriott, 300 phòng, tầng 1 – 7"], "answer": "C", "explain": "Khách sạn Courtyard by Marriott Danang Han River có 300 phòng, nằm ở tầng 8 – 20 (12 tầng)."}, {"id": 12, "q": "Căn hộ dịch vụ Marriott Executive Apartments có bao nhiêu căn, ở tầng nào?", "options": ["224 căn, tầng 30 – 43", "91 căn, tầng 21 – 27", "91 căn, tầng 8 – 20", "300 căn, tầng 21 – 27"], "answer": "B", "explain": "91 căn hộ dịch vụ Marriott Executive Apartments ở tầng 21 – 27 (7 tầng). Khối căn hộ cao cấp ở tầng 30 – 43."}, {"id": 13, "q": "Ngoài tầng 1 – 7, các tầng tiện ích còn lại của tòa nhà là:", "options": ["Tầng 29 và tầng 45", "Tầng 28 và tầng 44", "Tầng 29 và tầng 44", "Tầng 30 và tầng 45"], "answer": "A", "explain": "Khối tầng tiện ích gồm tầng 1 – 7, tầng 29 và tầng 45. Tầng 29 nằm ngay dưới khối căn hộ cao cấp (tầng 30 – 43)."}, {"id": 14, "q": "Thang máy tòa căn hộ theo Q&A?", "options": ["02 thang, dùng chung với khách sạn", "04 thang, dùng chung với khách sạn", "06 thang riêng cho cư dân", "04 thang riêng cho cư dân, không dùng chung với khách sạn"], "answer": "D", "explain": "04 thang máy riêng cho cư dân (20-25 người/thang, tối đa 7 m/s), không dùng chung với khách sạn; thêm 01 thang máy thoát hiểm chuyên dụng."}, {"id": 15, "q": "Hành lang căn hộ rộng bao nhiêu?", "options": ["1,2 m", "1,5 m", "1,95 m", "2,5 m"], "answer": "C", "explain": "Hành lang căn hộ rộng 1,95 m, đảm bảo thông thoáng và an toàn phòng cháy chữa cháy."}, {"id": 16, "q": "Trên mặt bằng tầng điển hình, bốn căn 2PN góc là:", "options": ["01, 02, 18, 19", "05, 06, 17, 18", "03, 07, 08, 11", "06, 09, 12, 17"], "answer": "B", "explain": "Bốn căn 2PN góc: 05, 06 (đầu hồi trái) và 17, 18 (đầu hồi phải), diện tích 88,6 – 88,9 m²."}, {"id": 17, "q": "Trên mặt bằng tầng điển hình, những căn nào có hướng nhìn Sông Hàn?", "options": ["17 và 18", "01 và 02", "05 và 06", "09 và 10"], "answer": "C", "explain": "Hai căn đầu hồi bên trái (05 và 06) có nhãn hướng Sông Hàn. 17 và 18 hướng đường Trần Phú; dãy trên hướng Cầu Rồng; dãy dưới hướng Cầu Thuận Phước."}, {"id": 18, "q": "Căn số 01 của tầng điển hình là loại căn nào, diện tích khoảng bao nhiêu?", "options": ["1PN duy nhất của tầng, ~55,1 m²", "Studio, ~44,1 m²", "2PN thường, ~75,6 m²", "2PN góc, ~88,8 m²"], "answer": "A", "explain": "Căn 01 là căn 1PN duy nhất của mỗi tầng, diện tích 55,1 m² (màu vàng nhạt trên mặt bằng)."}, {"id": 19, "q": "Các căn Studio (~43 – 44 m²) của tầng điển hình là:", "options": ["01, 03, 05, 07, 08, 11", "02, 03, 09, 10, 12, 15", "05, 06, 16, 17, 18, 19", "02, 09, 10, 12, 15, 19"], "answer": "D", "explain": "Studio có 6 căn: 02, 09, 10, 12, 15, 19, diện tích 43,1 – 44,1 m² (màu xanh lam trên mặt bằng)."}, {"id": 20, "q": "Mức độ hoàn thiện căn hộ khi bàn giao theo Q&A?", "options": ["Bàn giao thô, khách tự hoàn thiện", "Full nội thất: sàn, trần, tường, thiết bị vệ sinh và bếp, điều hòa, đèn, nội thất rời", "Hoàn thiện cơ bản, không có nội thất rời", "Chỉ có sàn, trần, tường và thiết bị vệ sinh"], "answer": "B", "explain": "Căn hộ bàn giao hoàn thiện đầy đủ nội thất (giường, tủ, sofa, bàn ăn, máy giặt, tủ lạnh...); danh mục chi tiết nằm trong phụ lục HĐMB."}];
+var LOGO_HHH = "logo-hhh.png";
+var LOGO_MLM = "https://mlandmark.vn/wp-content/uploads/2025/05/Logo-MLandmark-Danang-02-1536x367.png";
+
+var TOTAL = QUESTIONS.length, LIMIT_MS = 5 * 60 * 1000, DE_SO = "01";
+var LS_KEY = "mlm_de01_ketqua_v1";
+var app = document.getElementById("app");
+var S = {info:null, startAt:0, endAt:0, answers:[], done:false, timer:null};
+
+function $(s,r){return (r||document).querySelector(s)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function mmss(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")}
+function answered(){return S.answers.filter(function(a){return a}).length}
+function dateVN(iso){try{return new Date(iso).toLocaleString("vi-VN",{hour12:false})}catch(e){return iso||""}}
+
+/* ---- Chặn làm lại nhẹ: cờ trong localStorage (không phải bảo mật, chỉ ngăn mở lại nhầm) ---- */
+function lsGet(){try{var v=localStorage.getItem(LS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function lsSet(o){try{localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
+
+function route(){
+  clearInterval(S.timer);
+  var saved = lsGet();
+  if(saved && saved.result){ S.info=saved.result.info; return viewResult(saved.result,false); }
+  if(S.startAt && !S.done){ return viewQuiz(true); }
+  viewStart();
+}
+/* ---- Màn bắt đầu ---- */
+function logosRow(){
+  var d=el("div","logos");
+  [[LOGO_HHH,"Huy Hoàng Homes",""],[LOGO_MLM,"M Landmark Residences Da Nang","m"]].forEach(function(l){
+    var p=el("div","plate "+l[2]);var i=document.createElement("img");i.src=l[0];i.alt=l[1];i.onerror=function(){var t=el("div","txtlogo");t.textContent=l[1];p.replaceChild(t,i)};p.appendChild(i);d.appendChild(p)});
+  return d;
+}
+function viewStart(){
+  app.textContent="";
+  var s=el("section","start");
+  s.appendChild(logosRow());
+  s.appendChild(el("h1",null,"Kiểm tra kiến thức dự án M Landmark Residences"));
+  s.appendChild(el("p","sub","Đề số 01 · Kiến thức sản phẩm (cơ bản) · 20 câu · 5 phút"));
+  var f=document.createElement("form");f.noValidate=true;
+  f.innerHTML='<label class="field"><span>Họ và tên *</span><input id="hoTen" autocomplete="name" maxlength="80" placeholder="Nguyễn Văn A"></label>'+
+    '<label class="field"><span>Phòng / Đội (tuỳ chọn)</span><input id="doi" maxlength="60" placeholder="Ví dụ: Đội 3"></label>'+
+    '<div class="err" id="err" hidden>Vui lòng nhập họ và tên.</div>'+
+    '<ul class="rules" style="list-style:disc"><li>Mỗi câu đúng được 5 điểm, tổng 100 điểm.</li><li>Chọn đáp án xong là khoá, không đổi được.</li><li>Hết 5 phút bài tự dừng; câu chưa trả lời tính là sai.</li></ul>'+
+    '<button class="btn block" type="submit">Bắt đầu làm bài</button>'+
+    '<p class="note" style="margin-top:12px">Nếu mở từ Zalo mà không bấm được, chọn Mở bằng trình duyệt (Chrome/Safari).</p>';
+  f.addEventListener("submit",function(e){
+    e.preventDefault();
+    var n=$("#hoTen").value.trim();
+    if(!n){$("#err").hidden=false;$("#hoTen").focus();return}
+    S.info={hoTen:n,doi:$("#doi").value.trim()};
+    S.answers=new Array(TOTAL).fill(null);S.done=false;
+    S.startAt=Date.now();S.endAt=S.startAt+LIMIT_MS;
+    viewQuiz(false);
+  });
+  s.appendChild(f);app.appendChild(s);
+}
+
+/* ---- Làm bài ---- */
+function viewQuiz(){
+  app.textContent="";
+  var bar=el("div","bar"),inn=el("div","in");
+  var clock=el("div","clock","05:00");clock.id="clock";clock.setAttribute("role","timer");
+  var prog=el("div","prog");prog.id="prog";
+  inn.appendChild(clock);inn.appendChild(prog);bar.appendChild(inn);
+  var tr=el("div","track");tr.appendChild(document.createElement("i"));
+  var bi=el("div");bi.style.cssText="max-width:640px;margin-inline:auto";bi.appendChild(tr);bar.appendChild(bi);
+  app.appendChild(bar);
+  var list=el("div");list.id="list";
+  QUESTIONS.forEach(function(q,i){
+    var c=el("article","card");c.id="q"+i;
+    c.appendChild(el("div","tag","Câu "+(i+1)+" / "+TOTAL));
+    c.appendChild(el("div","q",q.q));
+    var o=el("div","opts");o.setAttribute("role","group");o.setAttribute("aria-label","Câu "+(i+1));
+    q.options.forEach(function(t,j){
+      var L="ABCD"[j];var b=el("button","opt");b.type="button";b.dataset.k=L;
+      b.appendChild(el("span","k",L));b.appendChild(el("span","t",t));b.appendChild(el("span","m",""));
+      b.addEventListener("click",function(){choose(i,L)});
+      o.appendChild(b);
+    });
+    c.appendChild(o);
+    var ex=el("div","exp"),exi=el("div"),p=el("p");
+    exi.appendChild(p);ex.appendChild(exi);c.appendChild(ex);
+    list.appendChild(c);
+  });
+  app.appendChild(list);
+  var sr=el("div","submitrow");
+  var sb=el("button","btn block","Nộp bài");sb.id="submitBtn";sb.type="button";
+  sb.addEventListener("click",trySubmit);
+  sr.appendChild(sb);sr.appendChild(el("p","note","Nút Nộp bài sáng lên khi đã trả lời đủ 20 câu."));
+  app.appendChild(sr);
+  /* khôi phục các câu đã chọn khi vẽ lại */
+  S.answers.forEach(function(a,i){if(a)paint(i,a,false)});
+  tick();S.timer=setInterval(tick,250);
+  window.scrollTo(0,0);
+}
+function paint(i,pick,reveal){
+  var q=QUESTIONS[i],c=$("#q"+i),right=q.answer;
+  c.querySelectorAll(".opt").forEach(function(b){
+    var k=b.dataset.k;b.disabled=true;
+    if(k===right){b.classList.add("ok");b.querySelector(".m").textContent="✓"}
+    else if(k===pick){b.classList.add("bad");b.querySelector(".m").textContent="✗"}
+    else b.classList.add("dim");
+  });
+  var p=$(".exp p",c);p.textContent="";
+  var b=el("b",null,pick===right?"Đúng. ":(pick?"Chưa đúng. Đáp án đúng là "+right+". ":"Chưa trả lời. Đáp án đúng là "+right+". "));
+  p.appendChild(b);p.appendChild(document.createTextNode(q.explain));
+  $(".exp",c).classList.add("open");
+}
+function choose(i,L){
+  if(S.done||S.answers[i])return;
+  S.answers[i]=L;paint(i,L,true);updateProg();
+}
+function updateProg(){
+  var n=answered();
+  $("#prog").textContent="Đã trả lời "+n+"/"+TOTAL;
+  $(".track i").style.width=(n/TOTAL*100)+"%";
+  var sb=$("#submitBtn");if(sb){sb.classList.toggle("ghost",n<TOTAL)}
+}
+function tick(){
+  var rem=Math.max(0,S.endAt-Date.now());
+  var c=$("#clock");if(!c)return;
+  c.textContent=mmss(Math.ceil(rem/1000));
+  c.classList.toggle("low",rem<60000);
+  updateProg();
+  if(rem<=0){clearInterval(S.timer);finish(true)}
+}
+function trySubmit(){
+  var left=TOTAL-answered();
+  if(left===0){return finish(false)}
+  var m=$("#modal");m.hidden=false;m.textContent="";
+  var b=el("div","box");b.setAttribute("role","dialog");
+  b.appendChild(el("p",null,"Còn "+left+" câu chưa trả lời, nộp luôn?"));
+  var r=el("div","row");
+  var no=el("button","btn ghost","Làm tiếp");no.type="button";no.onclick=function(){m.hidden=true};
+  var yes=el("button","btn","Nộp luôn");yes.type="button";yes.onclick=function(){m.hidden=true;finish(false)};
+  r.appendChild(no);r.appendChild(yes);b.appendChild(r);m.appendChild(b);yes.focus();
+}
+
+/* ---- Chấm điểm và nộp ---- */
+function grade(score){
+  if(score>=90)return {t:"Xuất sắc",c:"g-ok",h:"Bạn nắm rất chắc dự án. Sẵn sàng tư vấn khách."};
+  if(score>=80)return {t:"Đạt",c:"g-ok",h:"Kiến thức tốt. Xem lại các câu sai để chắc hơn."};
+  if(score>=65)return {t:"Cần ôn lại",c:"",h:"Hãy ôn lại tài liệu sản phẩm dự án trước khi tư vấn."};
+  return {t:"Chưa đạt",c:"g-bad",h:"Cần học lại tài liệu dự án và làm lại bài với quản lý."};
+}
+function finish(timeout){
+  if(S.done)return;S.done=true;clearInterval(S.timer);
+  var now=Date.now();
+  if(timeout){ /* hết giờ: khoá các câu chưa trả lời, hiện đáp án đúng, rồi sang kết quả */
+    S.answers.forEach(function(a,i){if(!a)paint(i,null,true)});
+  }
+  var correct=0;QUESTIONS.forEach(function(q,i){if(S.answers[i]===q.answer)correct++});
+  var secs=Math.min(LIMIT_MS/1000,Math.round((Math.min(now,S.endAt)-S.startAt)/1000));
+  var result={info:S.info,diem:correct*5,soCauDung:correct,thoiGianGiay:secs,
+    batDau:new Date(S.startAt).toISOString(),nopBai:new Date(now).toISOString(),
+    traLoi:S.answers.slice(),hetGio:!!timeout};
+  lsSet({result:result}); /* cờ chặn làm lại (chặn nhẹ) */
+  setTimeout(function(){viewResult(result,true)},timeout?1800:0);
+}
+
+/* ---- Màn kết quả ---- */
+function viewResult(r,fresh){
+  clearInterval(S.timer);S.info=r.info;
+  app.textContent="";
+  var s=el("section","res");
+  s.appendChild(logosRow());
+  s.appendChild(el("h2",null,r.info.hoTen+(r.info.doi?" · "+r.info.doi:"")));
+  if(r.hetGio)s.appendChild(el("p","note","Hết 5 phút, bài đã tự dừng."));
+  var sc=el("div","score");sc.appendChild(el("b",null,String(r.diem)));sc.appendChild(el("span",null,"/ 100"));s.appendChild(sc);
+  var g=grade(r.diem);s.appendChild(el("span","grade "+g.c,g.t));
+  s.appendChild(el("p","hint",g.h));
+  var st=el("div","stats");
+  [[r.soCauDung+"/"+TOTAL,"Câu đúng"],[mmss(r.thoiGianGiay),"Thời gian làm"],[String(TOTAL-r.soCauDung),"Câu sai"]].forEach(function(x){
+    var d=el("div");d.appendChild(el("b",null,x[0]));d.appendChild(el("small",null,x[1]));st.appendChild(d)});
+  s.appendChild(st);
+  var wrong=[];QUESTIONS.forEach(function(q,i){if(r.traLoi[i]!==q.answer)wrong.push(i)});
+  s.appendChild(el("h2",null,wrong.length?"Các câu cần xem lại":"Bạn trả lời đúng tất cả các câu"));
+  function review(i,r){
+    var q=QUESTIONS[i],p=r.traLoi[i],ok=p===q.answer,li=el("li","rv"+(ok?" good":""));
+    var h=el("div","rq");h.appendChild(el("span","n","Câu "+(i+1)+(ok?" ✓":"")));h.appendChild(document.createTextNode(" "+q.q));li.appendChild(h);
+    var opt=function(L){return L+". "+q.options["ABCD".indexOf(L)]};
+    if(!ok)li.appendChild(el("div","x",p?"Bạn chọn: "+opt(p):"Bỏ trống"));
+    li.appendChild(el("div","c","Đáp án đúng: "+opt(q.answer)));
+    li.appendChild(el("div","ex",q.explain));
+    return li;
+  }
+  if(wrong.length){
+    var ul=el("ul","wrong");
+    wrong.forEach(function(i){ul.appendChild(review(i,r))});
+    s.appendChild(ul);
+  }
+  var det=document.createElement("details");det.className="all";
+  det.appendChild(el("summary",null,"Xem lại toàn bộ "+TOTAL+" câu"));
+  var ul2=el("ul","wrong");QUESTIONS.forEach(function(q,i){ul2.appendChild(review(i,r))});
+  det.appendChild(ul2);s.appendChild(det);
+  s.appendChild(sendBlock(r));
+  app.appendChild(s);window.scrollTo(0,0);
+}
+/* Mã kiểm tra: FNV-1a 32-bit trên byte UTF-8 của "HHH-MLM-2026|"+<phần trước MA>, in hex 8 ký tự.
+   Không dùng crypto.subtle để chạy được ở mọi WebView. Script gom_ket_qua_MLM01.py dùng cùng thuật toán. */
+function fnv1a(str){
+  var b=unescape(encodeURIComponent(str)),h=0x811c9dc5;
+  for(var i=0;i<b.length;i++){h^=b.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
+  return ("00000000"+h.toString(16)).slice(-8);
+}
+function clean(v){return String(v==null?"":v).replace(/[|\r\n]+/g," ").trim()}
+function codeLine(r){
+  var ans=QUESTIONS.map(function(q,i){return r.traLoi[i]||"-"}).join("");
+  var body=["MLM01",clean(r.info.hoTen),clean(r.info.doi),r.diem,r.soCauDung,r.thoiGianGiay,r.nopBai,ans].join("|");
+  return body+"|"+fnv1a("HHH-MLM-2026|"+body);
+}
+function buildTxt(r){
+  var L=["KẾT QUẢ KIỂM TRA M LANDMARK RESIDENCES - ĐỀ SỐ "+DE_SO,
+    "Họ tên: "+r.info.hoTen,"Đội: "+(r.info.doi||"-"),
+    "Điểm: "+r.diem+"/100","Số câu đúng: "+r.soCauDung+"/"+TOTAL,
+    "Thời gian: "+mmss(r.thoiGianGiay),"Nộp lúc: "+dateVN(r.nopBai),
+    "Xếp loại: "+grade(r.diem).t,"",codeLine(r)];
+  return L.join("\n");
+}
+function sendBlock(r){
+  var txt=buildTxt(r);
+  var box=el("div","send");
+  box.appendChild(el("h2",null,"Gửi kết quả cho quản lý"));
+  box.appendChild(el("p","note","Bấm Gửi qua Zalo, dán vào cuộc trò chuyện với quản lý. Giữ nguyên dòng mã cuối cùng."));
+  var ta=document.createElement("textarea");ta.id="resTxt";ta.readOnly=true;ta.value=txt;ta.className="fallback";ta.rows=11;
+  box.appendChild(ta);
+  var msg=el("p","note");msg.setAttribute("role","status");
+  function say(m){msg.textContent=m}
+  function copy(){
+    var done=function(){say("Đã sao chép")};
+    var old=function(){try{ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
+      if(document.execCommand("copy"))done();else say("Hãy giữ vào ô văn bản và chọn Sao chép")}catch(e){say("Hãy giữ vào ô văn bản và chọn Sao chép")}};
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,old)}else old() }catch(e){old()}
+  }
+  var row=el("div","actions");
+  var b1=el("button","btn","Gửi qua Zalo / chia sẻ");b1.type="button";
+  b1.onclick=function(){
+    if(navigator.share){navigator.share({text:txt}).catch(function(){})}else copy();
+  };
+  var b2=el("button","btn ghost","Sao chép");b2.type="button";b2.onclick=copy;
+  var b3=el("button","btn ghost","Tải file .txt");b3.type="button";
+  b3.onclick=function(){
+    try{
+      var u=URL.createObjectURL(new Blob(["\ufeff"+txt],{type:"text/plain;charset=utf-8"}));
+      var a=document.createElement("a");a.href=u;a.download="ket-qua-"+clean(r.info.hoTen).replace(/\s+/g,"_")+".txt";
+      document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);say("Đã tạo file .txt")
+    }catch(e){say("Không tải được file, hãy dùng Sao chép")}
+  };
+  row.appendChild(b1);row.appendChild(b2);row.appendChild(b3);
+  box.appendChild(row);box.appendChild(msg);
+  return box;
+}
+
+route();
+</script>
